@@ -1,0 +1,687 @@
+<title>Pulkit Bhargava</title>
+<meta name="claude:search" content="An interactive 3D portfolio and resume for a computer engineering student, set in deep crimson burgundy and warm ivory. It features a live WebGL scene, a featured AI project that turns screenplays into animated video, published mobile games, achievements, a draggable 3D skills globe and a playable piano. Similar to a personal developer portfolio or online CV.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Manrope:wght@400;500;600;700&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+/* Layout: a film in scenes. Fixed WebGL stage behind; each section is a "scene" opened by a screenplay slugline. */
+:root{
+  --wine:#1c060b;        /* page ground, darkest burgundy */
+  --velvet:#2c0a12;      /* raised surface */
+  --crimson:#9e1b32;     /* accent */
+  --crimson-hi:#c8324c;  /* accent on hover / glow */
+  --ivory:#f4ead7;       /* primary text, light surfaces */
+  --ivory-dim:#cdbfa8;   /* secondary text */
+  --line:rgba(244,234,215,.14);
+  --display:"Bodoni Moda","Didot","Georgia",serif;
+  --body:"Manrope","Segoe UI",system-ui,sans-serif;
+  --mono:"Courier Prime","Courier New",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--wine);color:var(--ivory);font-family:var(--body);font-size:16px;line-height:1.6;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--wine)}
+#stage{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 80% at 70% 0%,rgba(158,27,50,.28),transparent 60%),radial-gradient(90% 70% at 0% 100%,rgba(158,27,50,.18),transparent 60%)}
+main,header.nav,footer{position:relative;z-index:2}
+.wrap{max-width:1160px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--crimson-hi);outline-offset:3px;border-radius:4px}
+
+/* nav */
+header.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:rgba(28,6,11,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}
+.mark{font-family:var(--display);font-weight:700;font-size:1.25rem;text-decoration:none;letter-spacing:.01em}
+.mark span{color:var(--crimson-hi)}
+.nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.nav ul a{font-size:.82rem;font-weight:600;text-decoration:none;padding:6px 10px;border-radius:999px;color:var(--ivory-dim);transition:.2s}
+.nav ul a:hover{color:var(--ivory);background:rgba(158,27,50,.35)}
+@media (max-width:760px){.nav ul{display:none}}
+
+/* type */
+.slug{font-family:var(--mono);font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--crimson-hi);display:flex;gap:10px;align-items:center}
+.slug::before{content:"";width:28px;height:1px;background:currentColor}
+h1,h2,h3{font-family:var(--display);font-weight:700;text-wrap:balance;margin:0;line-height:1.05}
+h2{font-size:clamp(2.1rem,5vw,3.4rem);margin-top:10px}
+h2 em,h1 em{font-style:italic;font-weight:500;color:var(--crimson-hi)}
+.lede{color:var(--ivory-dim);max-width:62ch;font-size:1.05rem}
+section{padding-block:clamp(64px,10vw,120px)}
+
+/* hero */
+.hero .wrap.hgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(24px,5vw,64px);align-items:center;padding-block:clamp(40px,7vw,90px)}
+.hero h1{font-size:clamp(3rem,8.4vw,6.6rem);letter-spacing:-.01em}
+.hero h1 .last{display:block;font-style:italic;font-weight:500;color:var(--crimson-hi)}
+.hero .role{font-family:var(--mono);color:var(--ivory-dim);margin:18px 0 22px;font-size:.95rem}
+.hero .role b{color:var(--ivory)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:.8rem;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(44,10,18,.6)}
+.chip.hot{background:var(--crimson);border-color:var(--crimson)}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:10px;font-weight:700;font-size:.92rem;text-decoration:none;border:1px solid var(--ivory);transition:transform .2s,background .2s,color .2s;cursor:pointer;font-family:var(--body)}
+.btn.solid{background:var(--ivory);color:var(--wine)}
+.btn.ghost{background:transparent;color:var(--ivory)}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost:hover{background:rgba(244,234,215,.08)}
+
+/* film-frame portrait with 3D tilt */
+.portrait-scene{perspective:1100px;justify-self:center;width:min(360px,100%)}
+.portrait{position:relative;transform-style:preserve-3d;transition:transform .25s ease-out;border-radius:6px;background:#0e0306;padding:22px 30px;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(244,234,215,.1),0 0 90px -20px rgba(200,50,76,.55)}
+.portrait::before,.portrait::after{content:"";position:absolute;top:10px;bottom:10px;width:14px;background:repeating-linear-gradient(to bottom,var(--ivory) 0 9px,transparent 9px 22px);opacity:.75;border-radius:2px}
+.portrait::before{left:8px}.portrait::after{right:8px}
+.portrait img{display:block;width:100%;aspect-ratio:3/5;object-fit:cover;object-position:50% 12%;border-radius:2px;transform:translateZ(40px);filter:saturate(1.05) contrast(1.03)}
+.frame-tag{position:absolute;left:50%;bottom:-16px;transform:translate(-50%,0) translateZ(70px);font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;background:var(--crimson);padding:6px 12px;border-radius:4px;white-space:nowrap}
+.frame-top{position:absolute;top:-14px;left:50%;transform:translate(-50%,0) translateZ(60px);font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;background:var(--ivory);color:var(--wine);padding:5px 10px;border-radius:4px;white-space:nowrap}
+@media (max-width:860px){.hero .wrap.hgrid{grid-template-columns:1fr}.portrait-scene{order:-1;width:min(270px,78%)}}
+
+/* stats strip */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:clamp(32px,5vw,56px)}
+.stat{background:rgba(28,6,11,.82);padding:20px 18px}
+.stat b{display:block;font-family:var(--display);font-size:clamp(1.8rem,3.6vw,2.6rem);font-variant-numeric:tabular-nums;line-height:1}
+.stat span{font-size:.82rem;color:var(--ivory-dim)}
+@media (max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* DirectorAI — ivory feature band */
+.feature{background:var(--ivory);color:var(--wine);position:relative;z-index:2}
+.feature .slug{color:var(--crimson)}
+.feature h2 em{color:var(--crimson)}
+.feature .lede{color:#5a3a3f}
+.feat-head{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end}
+.status{font-family:var(--mono);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;display:inline-flex;align-items:center;gap:10px;border:1.5px solid var(--crimson);color:var(--crimson);padding:8px 14px;border-radius:999px;white-space:nowrap}
+.status i{width:9px;height:9px;border-radius:50%;background:var(--crimson);animation:rec 1.4s infinite}
+@keyframes rec{50%{opacity:.25}}
+@media (max-width:700px){.feat-head{grid-template-columns:1fr}.status{justify-self:start}}
+
+.pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px;counter-reset:st}
+.step{perspective:800px}
+.step .face{height:100%;background:#fffaf0;border:1px solid rgba(158,27,50,.22);border-radius:14px;padding:20px;transition:transform .3s,box-shadow .3s;transform-style:preserve-3d}
+.step:hover .face{transform:rotateX(8deg) translateY(-6px);box-shadow:0 22px 40px -18px rgba(158,27,50,.45)}
+.step .n{font-family:var(--mono);font-size:.75rem;color:var(--crimson);letter-spacing:.1em}
+.step h3{font-size:1.3rem;margin:8px 0 6px}
+.step p{margin:0;font-size:.9rem;color:#5a3a3f}
+.step .arrow{display:none}
+@media (max-width:900px){.pipeline{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.pipeline{grid-template-columns:1fr}}
+
+.showcase{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;margin-top:48px;align-items:center}
+@media (max-width:900px){.showcase{grid-template-columns:1fr}}
+.fan{position:relative;height:clamp(280px,36vw,420px);perspective:1400px}
+.shot{position:absolute;border:0;padding:0;cursor:zoom-in;border-radius:10px;overflow:hidden;background:#111;box-shadow:0 30px 60px -25px rgba(28,6,11,.7);transition:transform .5s cubic-bezier(.2,.8,.2,1),z-index 0s}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.shot.s1{width:78%;aspect-ratio:1140/550;left:0;top:6%;transform:rotateY(14deg) rotateZ(-2deg);z-index:3}
+.shot.s2{width:42%;aspect-ratio:560/515;right:2%;top:0;transform:rotateY(-18deg) translateZ(-60px);z-index:2}
+.shot.s3{width:44%;aspect-ratio:570/440;right:8%;bottom:0;transform:rotateY(-10deg) rotateZ(3deg) translateZ(-20px);z-index:4}
+.fan:hover .s1{transform:rotateY(4deg) translateX(-4%) translateZ(10px)}
+.fan:hover .s2{transform:rotateY(-6deg) translate(6%,-4%)}
+.fan:hover .s3{transform:rotateY(-4deg) translate(4%,6%) translateZ(40px)}
+.shot:hover{z-index:9!important}
+.shot .cap{position:absolute;left:8px;bottom:8px;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;background:rgba(28,6,11,.85);color:var(--ivory);padding:3px 7px;border-radius:3px}
+.breakdown{background:var(--wine);color:var(--ivory);border-radius:14px;padding:22px;font-family:var(--mono);font-size:.86rem;line-height:1.55;box-shadow:0 30px 60px -30px rgba(28,6,11,.8)}
+.breakdown .h{color:var(--crimson-hi);font-weight:700}
+.breakdown .dim{color:var(--ivory-dim)}
+.breakdown hr{border:0;border-top:1px dashed var(--line);margin:12px 0}
+.feat-list{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:44px}
+.feat-list div{border-top:2px solid var(--crimson);padding-top:12px}
+.feat-list b{display:block;font-size:1rem;margin-bottom:4px}
+.feat-list p{margin:0;font-size:.9rem;color:#5a3a3f}
+@media (max-width:760px){.feat-list{grid-template-columns:1fr}}
+.note{margin-top:28px;font-size:.88rem;color:#5a3a3f;font-style:italic}
+
+/* project cards */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:40px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.tilt{perspective:1000px}
+.card{height:100%;position:relative;background:linear-gradient(160deg,rgba(60,14,24,.9),rgba(28,6,11,.92));border:1px solid var(--line);border-radius:16px;padding:26px;transform-style:preserve-3d;transition:transform .2s ease-out,border-color .3s}
+.card:hover{border-color:rgba(200,50,76,.6)}
+.card .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;transform:translateZ(30px)}
+.card h3{font-size:1.55rem}
+.card .yr{font-family:var(--mono);font-size:.75rem;color:var(--crimson-hi);white-space:nowrap}
+.card p,.card ul{color:var(--ivory-dim);font-size:.93rem;transform:translateZ(18px)}
+.card ul{padding-left:18px;margin:10px 0 0}
+.card li{margin-bottom:4px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;transform:translateZ(24px)}
+.tags span{font-family:var(--mono);font-size:.72rem;padding:4px 8px;border-radius:4px;background:rgba(244,234,215,.07);border:1px solid var(--line)}
+.card a.lnk{display:inline-block;margin-top:14px;font-weight:700;font-size:.88rem;color:var(--ivory);text-decoration-color:var(--crimson-hi);text-underline-offset:4px;transform:translateZ(26px)}
+.card.games{grid-column:1/-1;display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:center}
+@media (max-width:760px){.card.games{grid-template-columns:1fr}}
+.play-badge{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:700;background:var(--ivory);color:var(--wine);padding:6px 12px;border-radius:999px;margin-bottom:12px}
+.game-tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;transform:translateZ(40px)}
+.gt{border-radius:12px;aspect-ratio:1;position:relative;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end;padding:12px}
+.gt canvas{position:absolute;inset:0;width:100%;height:100%}
+.gt::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(28,6,11,.92))}
+.gt b,.gt small{z-index:1}
+.gt b{position:relative;font-family:var(--display);font-size:1.05rem;line-height:1.1}
+.gt small{position:relative;font-family:var(--mono);font-size:.68rem;color:var(--ivory-dim)}
+.big100{font-family:var(--display);font-size:3.2rem;line-height:1;color:var(--ivory)}
+.big100 small{font-size:1rem;font-family:var(--body);color:var(--ivory-dim);font-weight:500;margin-left:6px}
+
+/* achievements: flip cards */
+.awards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:40px}
+@media (max-width:900px){.awards{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.awards{grid-template-columns:1fr}}
+.flip{perspective:1000px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:230px}
+.flip .in{position:relative;width:100%;height:100%;min-height:230px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.flip:hover .in,.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;padding:22px;display:flex;flex-direction:column;justify-content:space-between}
+.flip .f{background:linear-gradient(150deg,var(--crimson),#5e0f1d);border:1px solid rgba(244,234,215,.2)}
+.flip .b{background:var(--ivory);color:var(--wine);transform:rotateY(180deg)}
+.medal{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:1.1rem;background:radial-gradient(circle at 35% 30%,#fff3cf,#d8b25a 55%,#8a6420);color:#3a2306;box-shadow:0 8px 20px -6px rgba(0,0,0,.6)}
+.medal.iv{background:radial-gradient(circle at 35% 30%,#fff,var(--ivory) 55%,#b9a88a)}
+.flip h3{font-size:1.35rem}
+.flip .k{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.flip .b p{margin:0;font-size:.9rem;color:#5a3a3f}
+.hint{font-family:var(--mono);font-size:.75rem;color:var(--ivory-dim);margin-top:14px}
+
+/* education timeline */
+.edu{display:grid;gap:0;margin-top:36px;border-left:1px solid var(--line);margin-left:6px}
+.ed{position:relative;padding:0 0 30px 28px}
+.ed::before{content:"";position:absolute;left:-7px;top:6px;width:13px;height:13px;border-radius:50%;background:var(--wine);border:2px solid var(--crimson-hi)}
+.ed .when{font-family:var(--mono);font-size:.78rem;color:var(--crimson-hi);letter-spacing:.06em}
+.ed h3{font-size:1.45rem;margin:4px 0}
+.ed p{margin:0;color:var(--ivory-dim);font-size:.94rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,70px)}
+@media (max-width:860px){.two{grid-template-columns:1fr}}
+.lead-list{list-style:none;padding:0;margin:36px 0 0;display:grid;gap:14px}
+.lead-list li{background:rgba(44,10,18,.75);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.lead-list b{display:block;font-size:1rem}
+.lead-list span{color:var(--ivory-dim);font-size:.9rem}
+
+/* skills globe */
+.skills-wrap{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+@media (max-width:860px){.skills-wrap{grid-template-columns:1fr}}
+.globe{position:relative;width:min(420px,100%);aspect-ratio:1;margin:0 auto;cursor:grab;touch-action:none;user-select:none}
+.globe:active{cursor:grabbing}
+.globe::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(200,50,76,.35),rgba(28,6,11,0) 70%);border:1px solid var(--line)}
+.globe span{position:absolute;left:50%;top:50%;font-family:var(--mono);font-weight:700;white-space:nowrap;padding:4px 9px;border-radius:5px;transform-origin:center;will-change:transform,opacity}
+.skill-groups{display:grid;gap:18px}
+.skill-groups div b{font-family:var(--mono);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--crimson-hi)}
+.skill-groups div p{margin:4px 0 0}
+
+/* hobbies */
+.hob{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;margin-top:40px;align-items:stretch}
+@media (max-width:860px){.hob{grid-template-columns:1fr}}
+.piano-box{background:linear-gradient(160deg,#3a0d17,#16040a);border:1px solid var(--line);border-radius:18px;padding:22px;perspective:900px}
+.piano-box h3{font-size:1.4rem}
+.piano{position:relative;display:flex;height:170px;margin-top:16px;transform:rotateX(18deg);transform-origin:bottom;border-radius:0 0 10px 10px;overflow:hidden;box-shadow:0 26px 40px -20px rgba(0,0,0,.9)}
+.wk{flex:1;background:linear-gradient(var(--ivory),#e6d9c0);border:1px solid #b9a88a;border-top:0;border-radius:0 0 7px 7px;position:relative;cursor:pointer;padding:0;font:inherit;transition:background .08s,transform .08s;transform-origin:top;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;color:#8a6f73;font-family:var(--mono);font-size:.7rem}
+.wk.down,.wk:active{background:linear-gradient(#f0dcc8,#e4b9b8);transform:scaleY(.985)}
+.bk{position:absolute;top:0;width:7.5%;height:60%;background:linear-gradient(#3a0d17,#0c0204);border-radius:0 0 5px 5px;z-index:2;cursor:pointer;border:0;padding:0;box-shadow:inset 0 -6px 0 rgba(255,255,255,.07)}
+.bk.down,.bk:active{background:var(--crimson)}
+.piano-meta{font-family:var(--mono);font-size:.75rem;color:var(--ivory-dim);margin-top:14px}
+.verse{background:var(--ivory);color:var(--wine);border-radius:18px;padding:26px;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.verse .k{font-family:var(--mono);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--crimson)}
+.verse h3{font-size:1.6rem}
+.verse p{margin:0;color:#5a3a3f}
+.verse .ur{font-family:var(--display);font-style:italic;font-size:1.3rem;color:var(--crimson)}
+.hob-row{display:flex;gap:10px;flex-wrap:wrap}
+.hob-row span{font-weight:700;font-size:.82rem;border:1.5px solid var(--wine);border-radius:999px;padding:6px 12px}
+
+/* contact */
+.contact{text-align:left}
+.contact h2{font-size:clamp(2.4rem,7vw,5rem)}
+.c-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px}
+@media (max-width:760px){.c-grid{grid-template-columns:1fr}}
+.c-item{background:rgba(44,10,18,.8);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+.c-item div{min-width:0}
+.c-item small{display:block;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;color:var(--crimson-hi);text-transform:uppercase}
+.c-item span{user-select:all;word-break:break-all;font-weight:600}
+.copy{background:transparent;border:1px solid var(--line);color:var(--ivory);border-radius:8px;padding:6px 10px;font:600 .75rem var(--body);cursor:pointer}
+.copy:hover{background:rgba(158,27,50,.4)}
+.socials{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+footer{border-top:1px solid var(--line);padding-block:26px;font-family:var(--mono);font-size:.75rem;color:var(--ivory-dim)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+dialog{border:0;padding:0;background:transparent;max-width:min(1100px,94vw)}
+dialog::backdrop{background:rgba(14,3,6,.88)}
+dialog img{display:block;max-width:100%;max-height:82vh;border-radius:8px}
+dialog p{color:var(--ivory);font-family:var(--mono);font-size:.8rem;text-align:center}
+dialog button{position:absolute;top:8px;right:8px;background:var(--ivory);color:var(--wine);border:0;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ivory);color:var(--wine);font-weight:700;font-size:.85rem;padding:10px 16px;border-radius:8px;z-index:99}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="mark" href="#top">Pulkit<span>.</span></a>
+    <ul>
+      <li><a href="#directorai">DirectorAI</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#awards">Achievements</a></li>
+      <li><a href="#education">Education</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#hobbies">Hobbies</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero" style="padding-block:0 40px">
+    <div class="wrap hgrid">
+      <div>
+        <div class="slug">Fade in · Int. Patiala, Punjab</div>
+        <h1 style="margin-top:14px">Pulkit <span class="last">Bhargava</span></h1>
+        <p class="role"><b>B.Tech Computer Engineering</b> @ Thapar Institute · <b>BS Data Science</b> @ IIT Madras<br>Full-stack web developer, game maker and screenwriter.</p>
+        <div class="chips">
+          <span class="chip hot">Building DirectorAI</span>
+          <span class="chip">JEE Main 2026 · 95.08 %ile</span>
+          <span class="chip">SOF Science Olympiad Gold 2024</span>
+          <span class="chip">Play Store developer since 2021</span>
+        </div>
+        <div class="cta">
+          <a class="btn solid" href="#directorai">See DirectorAI →</a>
+          <a class="btn ghost" href="#contact">Get in touch</a>
+        </div>
+      </div>
+      <div class="portrait-scene">
+        <div class="portrait" id="portrait">
+          <span class="frame-top">SCENE 01 · TAKE 1</span>
+          <img src="pulkit1.jpeg" alt="Portrait of Pulkit Bhargava in a dark green suit">
+          <span class="frame-tag">PULKIT BHARGAVA</span>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="stats" style="margin-top:0">
+        <div class="stat"><b data-count="95.08" data-dec="2">95.08</b><span>JEE Main 2026 percentile</span></div>
+        <div class="stat"><b data-count="100" data-suf="+">100+</b><span>players worldwide on my Play Store games</span></div>
+        <div class="stat"><b>Gold</b><span>SOF Science Olympiad 2024</span></div>
+        <div class="stat"><b data-count="2">2</b><span>degrees in progress: Thapar &amp; IIT Madras</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIRECTOR AI -->
+  <section class="feature" id="directorai">
+    <div class="wrap">
+      <div class="feat-head">
+        <div>
+          <div class="slug">Int. DirectorAI · Now shooting</div>
+          <h2>Director<em>AI</em>: from screenplay to screen</h2>
+          <p class="lede" style="margin-top:16px">DirectorAI is my most recent and most ambitious project. You write a story or a screenplay in plain words, and it plays the director. It reads the script, breaks it into scenes with a full analysis of each one, plans the camera work, then animates the scene into a video.</p>
+        </div>
+        <span class="status"><i></i> In development</span>
+      </div>
+
+      <div class="pipeline">
+        <div class="step"><div class="face"><div class="n">STAGE 1 · WRITE</div><h3>Story in</h3><p>Type a scene the way you would tell it. “A boy walking downstairs slips, and someone picks him up…”</p></div></div>
+        <div class="step"><div class="face"><div class="n">STAGE 2 · ANALYSE</div><h3>Scene breakdown</h3><p>AI rewrites it as a formatted screenplay and extracts location, time, characters, actions, emotions and dialogue.</p></div></div>
+        <div class="step"><div class="face"><div class="n">STAGE 3 · DIRECT</div><h3>Shot list</h3><p>Each scene gets suggested shots with shot type, camera angle and camera movement, like a real director’s plan.</p></div></div>
+        <div class="step"><div class="face"><div class="n">STAGE 4 · RENDER</div><h3>Video out</h3><p>Characters and props are placed on a stage and played along a timeline as an animated video, up to 1080p.</p></div></div>
+      </div>
+
+      <div class="showcase">
+        <div class="fan" id="fan">
+          <button class="shot s1" data-cap="Scene Preview: screenplay editor, stage with characters, camera and scene properties"><img src="da-studio.jpg" alt="DirectorAI editor showing the screenplay, scene preview and properties panel"><span class="cap">SCENE PREVIEW</span></button>
+          <button class="shot s2" data-cap="AI Screenplay Analysis: the story rewritten as a formatted screenplay"><img src="da-analysis.jpg" alt="DirectorAI formatted screenplay analysis"><span class="cap">SCREENPLAY ANALYSIS</span></button>
+          <button class="shot s3" data-cap="Suggested shots: shot type, camera angle and movement for each beat"><img src="da-shots.jpg" alt="DirectorAI suggested shot list"><span class="cap">SHOT LIST</span></button>
+        </div>
+        <div class="breakdown" aria-label="Example of DirectorAI output">
+          <div class="dim">// input</div>
+          <div>boy walking downstairs and slips and someone picks him up and ask him are you ok and he replied yes I am ok</div>
+          <hr>
+          <div class="h">INT. HOUSE – DAY</div>
+          <div>A young BOY walks carefully down a flight of wooden stairs. His foot loses traction. A pair of strong hands catches him.</div>
+          <hr>
+          <div><span class="h">SHOT 1</span> Medium · Eye level · Static</div>
+          <div><span class="h">SHOT 2</span> Close up · Low angle · Quick pan</div>
+          <div><span class="h">SHOT 3</span> Two shot · Eye level · Static</div>
+        </div>
+      </div>
+
+      <div class="feat-list">
+        <div><b>Thinks like a director</b><p>Every scene is analysed for mood, characters and action before a single frame is drawn.</p></div>
+        <div><b>Real film language</b><p>Wide, medium and close-up shots, camera angles and pans, scene location, time and atmosphere controls.</p></div>
+        <div><b>Built for writers</b><p>Made for people who write stories and want to see them on screen without a crew.</p></div>
+      </div>
+      <p class="note">Screenshots are from the current working build. DirectorAI is still being developed; video generation is being improved scene by scene.</p>
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section id="projects">
+    <div class="wrap">
+      <div class="slug">Ext. The workshop · Earlier builds</div>
+      <h2>Things I’ve <em>shipped</em></h2>
+      <div class="grid">
+        <div class="tilt" style="grid-column:1/-1"><article class="card games">
+          <div>
+            <span class="play-badge">▶ Published on Google Play</span>
+            <div class="top"><h3>My first games, made in Class 8</h3><span class="yr">2021</span></div>
+            <p>In 2021, while in Class 8, I built and published two 2D games on the Google Play Store, written in JavaScript with p5.js. I wrote custom physics, collision detection and game-state loops from scratch.</p>
+            <div class="big100" style="margin-top:14px">100+<small>players across the world</small></div>
+            <div class="tags"><span>JavaScript</span><span>p5.js</span><span>Game physics</span><span>Android</span></div>
+          </div>
+          <div class="game-tiles">
+            <div class="gt"><canvas id="g-diamond" aria-hidden="true"></canvas><b>Steal the Diamond 2</b><small>Heist arcade</small></div>
+            <div class="gt"><canvas id="g-hockey" aria-hidden="true"></canvas><b>Air Hockey Battle 2D</b><small>Two-player arcade</small></div>
+          </div>
+        </article></div>
+
+        <div class="tilt"><article class="card">
+          <div class="top"><h3>TIET-Connect</h3><span class="yr">Full stack</span></div>
+          <p>A student networking platform that pairs peers at Thapar by shared interests and city.</p>
+          <ul>
+            <li>Responsive frontend forms backed by Supabase (PostgreSQL) tables for user profiles.</li>
+            <li>Interest-and-city matching logic, with end-to-end onboarding and matching flows tested.</li>
+          </ul>
+          <div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>Supabase</span><span>PostgreSQL</span></div>
+          <a class="lnk" href="https://github.com/pulkitbharagava-crypto/TIET-Connect" target="_blank" rel="noopener">View on GitHub ↗</a>
+        </article></div>
+
+        <div class="tilt"><article class="card">
+          <div class="top"><h3>Multiplayer Soccer Game</h3><span class="yr">Browser game</span></div>
+          <p>A browser soccer game with Story mode, Quick Play and local multiplayer.</p>
+          <ul>
+            <li>Three AI opponent levels: Easy, Medium and Hard.</li>
+            <li>Gameplay tested across every mode and deployed on Vercel.</li>
+          </ul>
+          <div class="tags"><span>JavaScript</span><span>HTML5</span><span>CSS3</span><span>Vercel</span></div>
+          <a class="lnk" href="https://soccergame-1.vercel.app/" target="_blank" rel="noopener">Play it live ↗</a>
+        </article></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AWARDS -->
+  <section id="awards" style="padding-top:0">
+    <div class="wrap">
+      <div class="slug">Int. Trophy room</div>
+      <h2>Medals &amp; <em>milestones</em></h2>
+      <div class="awards">
+        <button class="flip" aria-label="Science Olympiad gold medal, flip for details"><div class="in">
+          <div class="f"><span class="medal">AU</span><div><div class="k">2024</div><h3>Gold Medal, Science Olympiad</h3></div></div>
+          <div class="b"><div class="k">SOF</div><p>Won a gold medal in the Science Olympiad Foundation’s science olympiad in 2024.</p></div>
+        </div></button>
+        <button class="flip" aria-label="JEE Main 2026, flip for details"><div class="in">
+          <div class="f"><span class="medal iv">95</span><div><div class="k">2026</div><h3>Qualified JEE Main</h3></div></div>
+          <div class="b"><div class="k">95.08 percentile</div><p>Qualified JEE Main 2026 with a 95.08 percentile, and earned an interview shortlist for IIM Mumbai’s undergraduate program.</p></div>
+        </div></button>
+        <button class="flip" aria-label="Cricket, flip for details"><div class="in">
+          <div class="f"><span class="medal iv">U19</span><div><div class="k">Cricket</div><h3>Represented Rajasthan</h3></div></div>
+          <div class="b"><div class="k">State &amp; campus</div><p>Played Under-19 state level for Rajasthan. Three medals at TIET: 2 Man of the Match and 1 Best Bowler.</p></div>
+        </div></button>
+        <button class="flip" aria-label="Hostel committee, flip for details"><div class="in">
+          <div class="f"><span class="medal iv">★</span><div><div class="k">TIET</div><h3>Committee Recognition Trophy</h3></div></div>
+          <div class="b"><div class="k">Sports member, Hostel Exec.</div><p>Co-organised intra-hostel tournaments in cricket, football, basketball, volleyball, table tennis and lawn tennis.</p></div>
+        </div></button>
+      </div>
+      <p class="hint">Hover or tap a card to flip it.</p>
+    </div>
+  </section>
+
+  <!-- EDUCATION + LEADERSHIP -->
+  <section id="education" style="padding-top:0">
+    <div class="wrap two">
+      <div>
+        <div class="slug">Int. Classrooms</div>
+        <h2>Education</h2>
+        <div class="edu">
+          <div class="ed"><div class="when">2026 – 2030</div><h3>Thapar Institute of Engineering &amp; Technology</h3><p>B.Tech in Computer Engineering (COE), Patiala</p></div>
+          <div class="ed"><div class="when">2026 – Present</div><h3>IIT Madras</h3><p>BS in Data Science and Applications, Foundation Level</p></div>
+          <div class="ed"><div class="when">CBSE</div><h3>MPS Jawahar Nagar</h3><p>Class XII: 86% (AI 92/100) · Class X: 91% (AI 94/100)</p></div>
+        </div>
+      </div>
+      <div>
+        <div class="slug">Ext. Campus life</div>
+        <h2>Beyond class</h2>
+        <ul class="lead-list">
+          <li><b>Scriptwriter, Thapar Movie Club</b><span>Writing and co-writing scripts for campus film productions.</span></li>
+          <li><b>Sports Member, Hostel Executive Committee</b><span>Organised multi-sport tournaments; awarded the committee recognition trophy.</span></li>
+          <li><b>Competitive programming</b><span>Practising DSA in C++ and Python on GeeksforGeeks, 28+ problems solved.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKILLS -->
+  <section id="skills" style="padding-top:0">
+    <div class="wrap skills-wrap">
+      <div>
+        <div class="slug">Int. Toolbox</div>
+        <h2>Skills, in <em>orbit</em></h2>
+        <p class="lede" style="margin-top:14px">Drag the globe to spin it.</p>
+        <div class="skill-groups" style="margin-top:22px">
+          <div><b>Languages</b><p>C++, Python, JavaScript, SQL, HTML5, CSS3, Java</p></div>
+          <div><b>Tools &amp; platforms</b><p>Git, GitHub, Supabase, PostgreSQL, Vercel, p5.js</p></div>
+          <div><b>Foundations</b><p>Full-stack web development, relational databases, data structures &amp; algorithms</p></div>
+        </div>
+      </div>
+      <div class="globe" id="globe" aria-label="Rotating globe of skills"></div>
+    </div>
+  </section>
+
+  <!-- HOBBIES -->
+  <section id="hobbies" style="padding-top:0">
+    <div class="wrap">
+      <div class="slug">Int. Music room · Night</div>
+      <h2>Off the <em>keyboard</em>, on the keys</h2>
+      <div class="hob">
+        <div class="piano-box">
+          <h3>I play the piano</h3>
+          <p style="color:var(--ivory-dim);margin:6px 0 0;font-size:.92rem">Try it: tap the keys, or use your keyboard A S D F G H J K.</p>
+          <div class="piano" id="piano"></div>
+          <div class="piano-meta" id="pmeta">Middle C to C5 · one octave</div>
+        </div>
+        <div class="verse">
+          <div>
+            <div class="k">Songwriter &amp; poet</div>
+            <h3 style="margin-top:8px">I write songs and shayari</h3>
+            <p style="margin-top:10px">Writing is where my projects start. Songs, shayari and film scripts for the Thapar Movie Club all come from the same habit of telling stories, and DirectorAI is my way of turning those stories into pictures.</p>
+          </div>
+          <div class="ur">शायरी · गीत · कहानियाँ</div>
+          <div class="hob-row"><span>Piano</span><span>Songwriting</span><span>Shayari</span><span>Scriptwriting</span><span>Cricket</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="contact" style="padding-top:0">
+    <div class="wrap">
+      <div class="slug">Fade out · Roll credits</div>
+      <h2>Let’s build <em>something</em>.</h2>
+      <p class="lede" style="margin-top:14px">Looking for a software or web development internship.</p>
+      <div class="c-grid">
+        <div class="c-item"><div><small>Email</small><span>pulkit.bharagava@gmail.com</span></div><button class="copy" data-copy="pulkit.bharagava@gmail.com">Copy</button></div>
+        <div class="c-item"><div><small>Phone</small><span>+91 90575 42869</span></div><button class="copy" data-copy="+919057542869">Copy</button></div>
+        <div class="c-item"><div><small>Based in</small><span>Patiala, Punjab</span></div></div>
+      </div>
+      <div class="socials">
+        <a class="btn ghost" href="https://github.com/pulkitbharagava-crypto" target="_blank" rel="noopener">GitHub ↗</a>
+        <a class="btn ghost" href="https://www.linkedin.com/in/pulkit-bhargava-062a34429/" target="_blank" rel="noopener">LinkedIn ↗</a>
+        <a class="btn ghost" href="https://www.geeksforgeeks.org/profile/pulkitbh47y1" target="_blank" rel="noopener">GeeksforGeeks ↗</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Pulkit Bhargava</span><span>Written, directed &amp; coded by Pulkit</span></div></footer>
+
+<dialog id="lb"><button id="lbx" aria-label="Close">Close ✕</button><img id="lbimg" alt=""><p id="lbcap"></p></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine = matchMedia('(pointer:fine)').matches;
+
+/* ---------- WebGL stage ---------- */
+let mx=0,my=0,scrollY0=0;
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
+addEventListener('scroll',()=>{scrollY0=scrollY},{passive:true});
+if(window.THREE){
+  const cv=document.getElementById('stage');
+  const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,2));
+  const sc=new THREE.Scene(); sc.fog=new THREE.Fog(0x1c060b,8,26);
+  const cam=new THREE.PerspectiveCamera(55,1,.1,100); cam.position.set(0,0,10);
+  const crimson=new THREE.Color(0xc8324c), ivory=new THREE.Color(0xf4ead7);
+  sc.add(new THREE.AmbientLight(0xf4ead7,.35));
+  const l1=new THREE.PointLight(0xc8324c,2.2,40); l1.position.set(6,4,6); sc.add(l1);
+  const l2=new THREE.PointLight(0xf4ead7,1.2,40); l2.position.set(-6,-3,5); sc.add(l2);
+
+  const objs=[];
+  // film reel
+  const reel=new THREE.Group();
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.6,.12,16,80),new THREE.MeshStandardMaterial({color:ivory,metalness:.6,roughness:.3}));
+  reel.add(rim);
+  const hubM=new THREE.MeshStandardMaterial({color:crimson,metalness:.5,roughness:.35});
+  reel.add(new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.3,32).rotateX(Math.PI/2),hubM));
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const h=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,24).rotateX(Math.PI/2),hubM);h.position.set(Math.cos(a)*.95,Math.sin(a)*.95,0);reel.add(h)}
+  for(let i=0;i<3;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(3.1,.1,.1),new THREE.MeshStandardMaterial({color:ivory,metalness:.6,roughness:.3}));s.rotation.z=i/3*Math.PI;reel.add(s)}
+  reel.position.set(4.6,1.4,-2); objs.push({o:reel,rx:.002,ry:.004,rz:.01,base:reel.position.clone()});
+  sc.add(reel);
+  // wire icosahedron
+  const ico=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5,1),new THREE.MeshBasicMaterial({color:crimson,wireframe:true,transparent:true,opacity:.55}));
+  ico.position.set(-5,-1.5,-3); sc.add(ico); objs.push({o:ico,rx:.003,ry:.005,rz:0,base:ico.position.clone()});
+  // torus knot
+  const knot=new THREE.Mesh(new THREE.TorusKnotGeometry(.7,.22,120,16),new THREE.MeshStandardMaterial({color:crimson,metalness:.4,roughness:.25,emissive:0x2a0610}));
+  knot.position.set(-4.2,3,-5); sc.add(knot); objs.push({o:knot,rx:.006,ry:.004,rz:0,base:knot.position.clone()});
+  // small gems
+  for(let i=0;i<7;i++){
+    const g=new THREE.Mesh(new THREE.OctahedronGeometry(.25+Math.random()*.25),new THREE.MeshStandardMaterial({color:i%2?ivory:crimson,metalness:.5,roughness:.3,flatShading:true}));
+    g.position.set((Math.random()-.5)*16,(Math.random()-.5)*10,-2-Math.random()*8); sc.add(g);
+    objs.push({o:g,rx:.01*Math.random(),ry:.012,rz:0,base:g.position.clone(),ph:Math.random()*6});
+  }
+  // dust
+  const N=700,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*30;pos[i*3+1]=(Math.random()-.5)*30;pos[i*3+2]=-Math.random()*20}
+  const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const dust=new THREE.Points(pg,new THREE.PointsMaterial({color:ivory,size:.04,transparent:true,opacity:.6}));
+  sc.add(dust);
+
+  function size(){const w=innerWidth,h=innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+    const narrow=w<760; reel.position.x=narrow?2.2:4.6; objs[0].base.x=reel.position.x; reel.scale.setScalar(narrow?.7:1)}
+  size(); addEventListener('resize',size);
+  let t=0,run=true;
+  document.addEventListener('visibilitychange',()=>{run=!document.hidden;if(run)loop()});
+  function loop(){
+    if(!run)return; t+=.016;
+    const sp=scrollY0*.0012;
+    cam.position.x+=(mx*1.6-cam.position.x)*.05;
+    cam.position.y+=(-my*1.2-cam.position.y)*.05;
+    cam.lookAt(0,0,-3);
+    objs.forEach((d,i)=>{d.o.rotation.x+=d.rx;d.o.rotation.y+=d.ry;d.o.rotation.z+=d.rz;
+      d.o.position.y=d.base.y+Math.sin(t+(d.ph||i))*.25+sp*(i%2?1.4:-1)});
+    dust.rotation.y=t*.02+sp*.3;
+    r.render(sc,cam);
+    if(!reduce)requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+/* ---------- 3D tilt ---------- */
+function tilt(el,max){
+  if(!fine||reduce)return;
+  el.addEventListener('pointermove',e=>{const b=el.getBoundingClientRect();const x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;
+    el.style.transform=`rotateY(${x*max}deg) rotateX(${-y*max}deg)`});
+  el.addEventListener('pointerleave',()=>{el.style.transform=''});
+}
+tilt(document.getElementById('portrait'),18);
+document.querySelectorAll('.card').forEach(c=>tilt(c,8));
+
+/* ---------- counters ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||reduce)return;const el=e.target;io.unobserve(el);
+  const end=+el.dataset.count,dec=+(el.dataset.dec||0),suf=el.dataset.suf||'';const t0=performance.now();
+  (function f(n){const p=Math.min(1,(n-t0)/1400),v=end*(1-Math.pow(1-p,3));el.textContent=v.toFixed(dec)+suf;if(p<1)requestAnimationFrame(f)})(t0)}),{threshold:.6});
+document.querySelectorAll('[data-count]').forEach(el=>io.observe(el));
+
+/* ---------- flip cards (tap) ---------- */
+document.querySelectorAll('.flip').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('on')));
+
+/* ---------- lightbox ---------- */
+const lb=document.getElementById('lb');
+document.querySelectorAll('.shot').forEach(s=>s.addEventListener('click',()=>{
+  document.getElementById('lbimg').src=s.querySelector('img').src;
+  document.getElementById('lbimg').alt=s.querySelector('img').alt;
+  document.getElementById('lbcap').textContent=s.dataset.cap;
+  try{lb.showModal()}catch(e){}
+}));
+document.getElementById('lbx').onclick=()=>lb.close();
+lb.addEventListener('click',e=>{if(e.target===lb)lb.close()});
+
+/* ---------- game tile mini-animations ---------- */
+function mini(id,draw){const c=document.getElementById(id),x=c.getContext('2d');let t=0;
+  function fit(){const b=c.getBoundingClientRect();c.width=b.width*devicePixelRatio;c.height=b.height*devicePixelRatio}
+  fit();addEventListener('resize',fit);
+  (function f(){t+=.016;draw(x,c.width,c.height,t);if(!reduce)requestAnimationFrame(f)})()}
+mini('g-diamond',(x,w,h,t)=>{
+  x.fillStyle='#2c0a12';x.fillRect(0,0,w,h);
+  // laser grid
+  x.strokeStyle='rgba(200,50,76,.7)';x.lineWidth=w*.008;
+  for(let i=0;i<4;i++){const y=h*(.15+i*.13)+Math.sin(t*1.5+i)*h*.04;x.beginPath();x.moveTo(0,y);x.lineTo(w,y+Math.cos(t+i)*h*.05);x.stroke()}
+  // diamond
+  const cx=w*.5,cy=h*.42,s=w*.16*(1+Math.sin(t*3)*.05);
+  x.save();x.translate(cx,cy);x.rotate(Math.sin(t)*.15);
+  x.fillStyle='#f4ead7';x.beginPath();x.moveTo(0,-s);x.lineTo(s*.8,-s*.25);x.lineTo(0,s);x.lineTo(-s*.8,-s*.25);x.closePath();x.fill();
+  x.fillStyle='#c8324c';x.beginPath();x.moveTo(0,-s);x.lineTo(s*.8,-s*.25);x.lineTo(0,-s*.1);x.closePath();x.fill();
+  x.restore();
+});
+mini('g-hockey',(x,w,h,t)=>{
+  x.fillStyle='#f4ead7';x.fillRect(0,0,w,h);
+  x.strokeStyle='#9e1b32';x.lineWidth=w*.01;x.beginPath();x.moveTo(0,h*.5);x.lineTo(w,h*.5);x.stroke();
+  x.beginPath();x.arc(w/2,h/2,w*.16,0,7);x.stroke();
+  const px=w*.5+Math.sin(t*1.7)*w*.33,py=h*.5+Math.sin(t*2.3)*h*.3;
+  x.fillStyle='#1c060b';x.beginPath();x.arc(px,py,w*.05,0,7);x.fill();
+  x.fillStyle='#9e1b32';x.beginPath();x.arc(w*.5+Math.sin(t*1.7-.4)*w*.3,h*.18,w*.08,0,7);x.fill();
+  x.beginPath();x.arc(w*.5+Math.sin(t*1.7+.4)*w*.3,h*.82,w*.08,0,7);x.fill();
+});
+
+/* ---------- skills globe ---------- */
+const skills=['C++','Python','JavaScript','SQL','HTML5','CSS3','Java','Git','GitHub','Supabase','PostgreSQL','Vercel','p5.js','DSA','Full-Stack','Databases','Three.js','Game Physics','AI','Data Science'];
+const globe=document.getElementById('globe');
+const pts=skills.map((s,i)=>{const n=skills.length,y=1-(i+.5)/n*2,rad=Math.sqrt(1-y*y),th=i*2.399963;
+  const el=document.createElement('span');el.textContent=s;globe.appendChild(el);return{x:Math.cos(th)*rad,y,z:Math.sin(th)*rad,el}});
+let ax=.3,ay=0,vx=.002,vy=.006,drag=false,lx=0,ly=0;
+globe.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;globe.setPointerCapture(e.pointerId)});
+globe.addEventListener('pointermove',e=>{if(!drag)return;vy=(e.clientX-lx)*.006;vx=(e.clientY-ly)*.006;lx=e.clientX;ly=e.clientY});
+globe.addEventListener('pointerup',()=>drag=false);globe.addEventListener('pointercancel',()=>drag=false);
+function spin(){
+  ay+=vy;ax+=vx; if(!drag){vy+=(0.006-vy)*.02;vx+=(0.0015-vx)*.02}
+  const R=globe.clientWidth*.4,cy=Math.cos(ay),sy=Math.sin(ay),cx=Math.cos(ax),sx=Math.sin(ax);
+  pts.forEach(p=>{let x=p.x*cy-p.z*sy,z=p.x*sy+p.z*cy;let y=p.y*cx-z*sx;z=p.y*sx+z*cx;
+    const sc=.65+(z+1)*.3;p.el.style.transform=`translate(-50%,-50%) translate3d(${x*R}px,${y*R}px,0) scale(${sc})`;
+    p.el.style.opacity=.35+(z+1)*.33;p.el.style.zIndex=Math.round((z+1)*50);
+    const front=z>.2;p.el.style.background=front?'#9e1b32':'rgba(244,234,215,.08)';p.el.style.color=front?'#f4ead7':'#cdbfa8'});
+  if(!reduce||drag)requestAnimationFrame(spin);
+}
+spin(); if(reduce)globe.addEventListener('pointermove',()=>{if(drag)spin()});
+
+/* ---------- piano ---------- */
+const piano=document.getElementById('piano'),meta=document.getElementById('pmeta');
+const whites=[['C4',261.63,'A'],['D4',293.66,'S'],['E4',329.63,'D'],['F4',349.23,'F'],['G4',392,'G'],['A4',440,'H'],['B4',493.88,'J'],['C5',523.25,'K']];
+const blacks=[['C#4',277.18,0,'W'],['D#4',311.13,1,'E'],['F#4',369.99,3,'T'],['G#4',415.3,4,'Y'],['A#4',466.16,5,'U']];
+let ac=null;
+function play(f,name,el){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;
+    o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2;
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.32,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+1.6);
+    const g2=ac.createGain();g2.gain.value=.25;o2.connect(g2).connect(g);o.connect(g).connect(ac.destination);
+    o.start(n);o2.start(n);o.stop(n+1.7);o2.stop(n+1.7)}catch(e){}
+  meta.textContent='♪ '+name;el.classList.add('down');setTimeout(()=>el.classList.remove('down'),180);
+}
+const keymap={};
+whites.forEach(([n,f,k])=>{const b=document.createElement('button');b.className='wk';b.textContent=k;b.setAttribute('aria-label','Play '+n);
+  b.addEventListener('pointerdown',()=>play(f,n,b));piano.appendChild(b);keymap[k]=[f,n,b]});
+blacks.forEach(([n,f,i,k])=>{const b=document.createElement('button');b.className='bk';b.setAttribute('aria-label','Play '+n);
+  b.style.left=`calc(${(i+1)*12.5}% - 3.75%)`;b.addEventListener('pointerdown',()=>play(f,n,b));piano.appendChild(b);keymap[k]=[f,n,b]});
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  const m=keymap[e.key.toUpperCase()];if(m){play(...m)}});
+
+/* ---------- copy ---------- */
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{
+  const v=b.dataset.copy;const done=()=>toast('Copied '+v);
+  navigator.clipboard?navigator.clipboard.writeText(v).then(done,()=>{sel(b);toast('Selected. Press Ctrl+C to copy')}):sel(b);
+}));
+function sel(b){const s=b.parentElement.querySelector('span');const r=document.createRange();r.selectNodeContents(s);const g=getSelection();g.removeAllRanges();g.addRange(r)}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
+})();
+</script>
